@@ -188,6 +188,65 @@ input.num.tok{border-color:#16a34a;background:#dcfce7}input.num.tbad{border-colo
 
 <div class="toast" id="toast"></div>
 
+
+<script>
+/* =====================================================================
+   👩‍🏫 LEHRKRAFT-MODUS: Wer mit einem Zugang der Klasse „LK“ angemeldet ist,
+   – bekommt keine 👀-Warnung beim Verlassen der Seite (und es wird nichts gezählt),
+   – kann alle Teile der Seite öffnen (auch Tests und gesperrte Schritte),
+   – sieht bei jeder Aufgabe die richtige Lösung (lila Kasten).
+   ===================================================================== */
+const LK = (function () {
+  const RE = /(^|[^a-z0-9])lk([^a-z0-9]|$)/i;
+  let on = false, wrapped = false;
+  const items = [];
+  const escH = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function wrapAway() {
+    if (wrapped) return; wrapped = true;
+    ['awayStart', 'awayEnd', 'awayAlarm'].forEach(n => {
+      try { const f = window[n]; if (typeof f === 'function') window[n] = function () { if (on) return; return f.apply(this, arguments); }; } catch (e) { }
+    });
+  }
+  function paintOne(x) {
+    let d = null; for (const c of x.el.children) if (c.classList && c.classList.contains('lksol')) d = c;
+    if (!on) { if (d) d.remove(); return; }
+    let t = ''; try { t = x.txt(); } catch (e) { t = ''; }
+    if (t == null || t === '') { if (d) d.remove(); return; }
+    if (!d) { d = document.createElement('div'); d.className = 'lksol'; x.el.appendChild(d); }
+    d.innerHTML = '👩‍🏫 <b>Lösung:</b> ' + (x.html ? t : escH(t));
+  }
+  function paint() { for (let i = items.length - 1; i >= 0; i--) { if (!items[i].el.isConnected) { items.splice(i, 1); continue; } paintOne(items[i]); } }
+  /** el: Element der Aufgabe · txt(): Lösungstext · html: true, wenn txt() HTML liefert */
+  function reg(el, txt, html) { if (!el) return; const x = { el, txt, html: !!html }; items.push(x); if (on) paintOne(x); }
+  function banner() {
+    let b = document.getElementById('lkBanner');
+    if (!on) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('div'); b.id = 'lkBanner'; b.title = 'Lehrkraft-Modus: Lösungen sichtbar · alles freigeschaltet · keine 👀-Meldung'; b.textContent = '👩‍🏫 Lehrkraft-Modus'; b.onclick = () => b.classList.toggle('lk-open'); document.body.appendChild(b); }
+  }
+  function check() {
+    wrapAway();
+    let u = null; try { u = (typeof Cloud !== 'undefined' && Cloud.active && Cloud.active()) ? Cloud.user() : null; } catch (e) { }
+    const v = !!(u && RE.test(String(u.klasse || '')));
+    if (v === on) return;
+    on = v; document.body.classList.toggle('lk-mode', on); banner();
+    try { const ao = document.getElementById('awayOv'); if (on && ao) ao.remove(); } catch (e) { }
+    try { if (typeof window.LK_ON_CHANGE === 'function') window.LK_ON_CHANGE(on); } catch (e) { }
+    paint();
+  }
+  function boot() {
+    const st = document.createElement('style');
+    st.textContent = `.lksol{margin:8px 0 2px;background:#f3e8ff;border:2px dashed #7c3aed;border-radius:10px;padding:6px 10px;color:#4c1d95;font-size:.95em;line-height:1.45}
+#lkBanner{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:8600;background:#7c3aed;color:#fff;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer;font-family:inherit}
+#lkBanner.lk-open::after{content:' · Lösungen sichtbar · alles frei · keine 👀-Meldung'}
+@media print{.lksol,#lkBanner{display:none!important}}`;
+    document.head.appendChild(st);
+    check(); setInterval(check, 1000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
+  return { on: () => on, reg, paint, check };
+})();
+
+</script>
 <script>
 "use strict";
 const CLOUD_ON=(()=>{try{const q=new URLSearchParams(location.search).get('s');if(q&&/^[A-Za-z0-9_-]{20,}$/.test(q))return true;const l=JSON.parse(localStorage.getItem('fs-login')||'null');return !!(l&&l.s);}catch(e){return false}})();
@@ -438,10 +497,10 @@ const SECTIONS = [
 <h4>Zwei Arten von Röntgenstrahlung</h4>
 <p>In der Anode entstehen zwei Arten von Strahlung, die du in den nächsten Texten kennenlernst: die <b>Bremsstrahlung</b> (kontinuierliches Spektrum) und die <b>charakteristische Strahlung</b> (einzelne Linien).</p>
 <p class="note">Quelle (verändert): LEIFIphysik, „Erzeugung von Röntgenstrahlung“.</p>`},
-  {type:"mc", id:"rl1", tag:"g", q:"Was ist Röntgenstrahlung?", o:["elektromagnetische Strahlung mit sehr kleiner Wellenlänge und großer Photonenenergie","ein Strahl aus schnellen Elektronen","Schallwellen mit sehr hoher Frequenz","radioaktive Alphastrahlung"]},
-  {type:"mc", id:"rl2", tag:"g", q:"Warum ist in der Röntgenröhre ein Hochvakuum?", o:["Damit die Elektronen nicht durch Luftmoleküle gebremst werden.","Damit die Röntgenstrahlung sichtbar wird.","Damit die Anode nicht heiß wird.","Damit die Kathode keine Elektronen aussendet."]},
+  {type:"mc", id:"rl1", tag:"g", q:"Was ist Röntgenstrahlung?", o:["elektromagnetische Strahlung mit sehr kleiner Wellenlänge und großer Photonenenergie","ein Strahl aus sehr schnellen Elektronen, die aus der Röhre austreten","Schallwellen mit sehr hoher Frequenz, die Körper durchdringen","radioaktive Alphastrahlung aus dem Material der Anode"]},
+  {type:"mc", id:"rl2", tag:"g", q:"Warum ist in der Röntgenröhre ein Hochvakuum?", o:["Damit die Elektronen nicht durch Luftmoleküle gebremst werden.","Damit die Röntgenstrahlung in der Röhre sichtbar wird.","Damit die Anode im Betrieb nicht zu heiß wird.","Damit die Kathode keine Elektronen in die Luft aussendet."]},
   {type:"mc", id:"rl3", tag:"g", q:"Welche Aufgabe hat die Glühkathode?", o:["Sie sendet Elektronen aus.","Sie erzeugt die Hochspannung.","Sie bremst die Elektronen ab.","Sie kühlt die Anode."]},
-  {type:"mc", id:"rl4", tag:"g", q:"Wo entsteht die Röntgenstrahlung?", o:["in der Anode, wenn die schnellen Elektronen dort abgebremst werden","in der Glühkathode","im Vakuum zwischen Kathode und Anode","im Wehnelt-Zylinder"]},
+  {type:"mc", id:"rl4", tag:"g", q:"Wo entsteht die Röntgenstrahlung?", o:["in der Anode, wenn die schnellen Elektronen abgebremst werden","in der Glühkathode, wenn sie stark erhitzt wird","im Vakuum zwischen Kathode und Anode, auf dem Flug","im Wehnelt-Zylinder, der die Elektronen bündelt"]},
   {type:"mc", id:"rl5", tag:"g", q:"Welche kinetische Energie hat ein Elektron, das mit U<sub>A</sub> = 30 kV beschleunigt wurde?", o:["30 keV","30 eV","30 J","3,0 keV"], ex:"E<sub>kin</sub> = e · U = e · 30 kV = 30 keV."},
   {type:"mc", id:"rl6", tag:"g", q:"Warum braucht eine Röntgenröhre eine Kühlung (z. B. eine Drehanode)?", o:["Etwa 99 % der Energie der Elektronen wird in der Anode zu Wärme.","Weil die Röntgenstrahlung die Röhre kalt macht.","Weil die Kathode sonst zu wenig Elektronen aussendet.","Weil Röntgenstrahlung nur bei tiefen Temperaturen entsteht."]},
   {type:"mc", id:"rl7", tag:"g", q:"Was bewirkt ein größerer Heizstrom an der Kathode?", o:["Es werden mehr Elektronen ausgesandt (größerer Anodenstrom).","Die Elektronen werden schneller.","Die Wellenlänge der Röntgenstrahlung wird kleiner.","Die Anode wird gekühlt."]},
@@ -464,13 +523,13 @@ const SECTIONS = [
 <tr><th>… das Anodenmaterial wechselt?</th><td>Schwere Atome (große Kernladung) bremsen stärker: mehr Bremsstrahlung. λ<sub>min</sub> bleibt <b>gleich</b>.</td></tr></table>
 <p>Die Bremsstrahlung ist die <b>Umkehrung des Photoeffekts</b>: Beim Photoeffekt gibt ein Photon seine Energie an ein Elektron ab. Hier gibt ein Elektron seine Energie an ein Photon ab.</p>
 <p class="note">Quelle (verändert): LEIFIphysik, „Bremsstrahlung“.</p>`},
-  {type:"mc", id:"rb1", tag:"g", q:"Wie entsteht Bremsstrahlung?", o:["Schnelle Elektronen werden im elektrischen Feld der Atomkerne der Anode abgebremst und abgelenkt; dabei entstehen Photonen.","Elektronen springen zwischen den Schalen der Anodenatome.","Die Anode glüht und sendet Wärmestrahlung aus.","Die Kathode sendet Photonen aus."]},
-  {type:"mc", id:"rb2", tag:"g", q:"Warum ist das Spektrum der Bremsstrahlung kontinuierlich?", o:["Die Elektronen verlieren unterschiedlich viel Energie – meist in vielen Schritten – deshalb entstehen Photonen aller Energien bis zu einem Höchstwert.","Weil alle Photonen genau die gleiche Energie haben.","Weil die Anode aus vielen verschiedenen Metallen besteht.","Weil das Vakuum alle Wellenlängen erzeugt."]},
-  {type:"mc", id:"rb3", tag:"g", q:"Wann entsteht das Photon mit der kürzesten Wellenlänge λ<sub>min</sub>?", o:["wenn ein Elektron seine gesamte kinetische Energie in einem einzigen Schritt abgibt","wenn ein Elektron gar keine Energie abgibt","wenn sehr viele Elektronen gleichzeitig ankommen","wenn die Anode besonders heiß ist"]},
+  {type:"mc", id:"rb1", tag:"g", q:"Wie entsteht Bremsstrahlung?", o:["Schnelle Elektronen werden im elektrischen Feld der Atomkerne der Anode abgebremst; dabei entstehen Photonen.","Elektronen springen in den Atomen der Anode zwischen den inneren Schalen hin und her.","Die Anode glüht durch den Elektronenstrom und sendet dabei Wärmestrahlung aus.","Die Glühkathode sendet beim Heizen Photonen in Richtung der Anode aus."]},
+  {type:"mc", id:"rb2", tag:"g", q:"Warum ist das Spektrum der Bremsstrahlung kontinuierlich?", o:["Die Elektronen verlieren unterschiedlich viel Energie, meist in vielen Schritten – so entstehen Photonen aller Energien bis zu einem Höchstwert.","Weil alle Photonen zwar genau die gleiche Energie haben, aber an den Atomen der Anode verschieden stark abgelenkt werden.","Weil die Anode aus vielen verschiedenen Metallen besteht, die jeweils eine andere Farbe aussenden.","Weil das Vakuum in der Röhre alle Wellenlängen gleichmäßig erzeugt und die Anode sie anschließend verstärkt."]},
+  {type:"mc", id:"rb3", tag:"g", q:"Wann entsteht das Photon mit der kürzesten Wellenlänge λ<sub>min</sub>?", o:["wenn ein Elektron seine ganze kinetische Energie in einem Schritt abgibt","wenn ein Elektron in der Anode gar keine Energie an Photonen abgibt","wenn sehr viele Elektronen gleichzeitig an der Anode ankommen","wenn die Anode durch den Strom besonders heiß geworden ist"]},
   {type:"mc", id:"rb4", tag:"g", q:"Welche Formel gilt für die kurzwellige Grenze?", o:["λ<sub>min</sub> = h · c / (e · U<sub>A</sub>)","λ<sub>min</sub> = e · U<sub>A</sub> / (h · c)","λ<sub>min</sub> = h / (m · v)","λ<sub>min</sub> = 2 d · sin θ"]},
   {type:"mc", id:"rb5", tag:"g", q:"Wovon hängt λ<sub>min</sub> ab?", o:["nur von der Beschleunigungsspannung","vom Anodenmaterial","vom Anodenstrom","von der Temperatur der Kathode"]},
-  {type:"mc", id:"rb6", tag:"g", q:"Der Anodenstrom wird verdoppelt (gleiche Spannung). Was passiert?", o:["Die Intensität wird größer, λ<sub>min</sub> bleibt gleich.","λ<sub>min</sub> halbiert sich.","λ<sub>min</sub> verdoppelt sich.","Es passiert nichts."]},
-  {type:"mc", id:"rb7", tag:"g", q:"Warum nennt man die Bremsstrahlung die „Umkehrung des Photoeffekts“?", o:["Beim Photoeffekt gibt ein Photon Energie an ein Elektron ab, bei der Bremsstrahlung gibt ein Elektron Energie an ein Photon ab.","Weil beide nur mit UV-Licht funktionieren.","Weil bei beiden Elektronen aus der Kathode austreten.","Weil beide eine Gegenspannung brauchen."]},
+  {type:"mc", id:"rb6", tag:"g", q:"Der Anodenstrom wird verdoppelt (gleiche Spannung). Was passiert?", o:["Die Intensität wird größer, λ<sub>min</sub> bleibt gleich.","λmin halbiert sich, die Intensität bleibt.","λmin verdoppelt sich, weil mehr Elektronen da sind.","Es passiert nichts, das Spektrum bleibt gleich."]},
+  {type:"mc", id:"rb7", tag:"g", q:"Warum nennt man die Bremsstrahlung die „Umkehrung des Photoeffekts“?", o:["Photoeffekt: Photon gibt Energie an ein Elektron ab. Bremsstrahlung: Elektron gibt Energie an ein Photon ab.","Weil beide Effekte nur mit ultraviolettem Licht und einer Glühkathode funktionieren.","Weil bei beiden Effekten Elektronen aus der Kathode austreten und beschleunigt werden.","Weil beide Effekte eine Gegenspannung brauchen, um überhaupt beobachtet zu werden."]},
 ]},
 
 { id:"r3", part:"r", title:"R3 · 📖 Lesetext: Charakteristische Strahlung", items:[
@@ -494,14 +553,14 @@ const SECTIONS = [
 <p>Je größer die Kernladungszahl Z, desto stärker sind die inneren Elektronen gebunden und desto größer ist die Energie der Linien. Henry Moseley fand 1913: Die Frequenz der K<sub>α</sub>-Linie ist ungefähr proportional zu (Z − 1)². So kann man Elemente an ihren Röntgenlinien erkennen (Röntgenfluoreszenzanalyse).</p>
 <h4>Wie misst man das Spektrum?</h4>
 <p>Mit einem <b>Kristall</b> (z. B. NaCl oder LiF): Die Röntgenstrahlung wird an den Netzebenen reflektiert. Verstärkung gibt es nach der <b>Bragg-Bedingung</b> 2 d · sin θ = k · λ. Für jeden Winkel θ misst ein Zählrohr die Zählrate. So erhält man N(λ).</p>`},
-  {type:"mc", id:"rc1", tag:"g", q:"Wie sieht die charakteristische Strahlung im Spektrum aus?", o:["als scharfe, intensive Linien auf der kontinuierlichen Bremsstrahlung","als gleichmäßiger, breiter Berg","als dunkle Linien","als einzelne Linie bei λ<sub>min</sub>"]},
-  {type:"mc", id:"rc2", tag:"g", q:"Was passiert im ersten Schritt bei der Entstehung der K<sub>α</sub>-Linie?", o:["Ein schnelles Elektron schlägt ein Elektron aus der K-Schale eines Anodenatoms.","Ein Elektron wird im Feld des Kerns abgebremst.","Ein Photon wird absorbiert.","Die Anode schmilzt."]},
+  {type:"mc", id:"rc1", tag:"g", q:"Wie sieht die charakteristische Strahlung im Spektrum aus?", o:["als scharfe, intensive Linien auf der kontinuierlichen Bremsstrahlung","als gleichmäßiger, breiter Berg ohne scharfe Spitzen","als dunkle Absorptionslinien im sonst kontinuierlichen Spektrum","als einzelne, sehr helle Linie genau bei λmin"]},
+  {type:"mc", id:"rc2", tag:"g", q:"Was passiert im ersten Schritt bei der Entstehung der K<sub>α</sub>-Linie?", o:["Ein schnelles Elektron schlägt ein Elektron aus der K-Schale eines Anodenatoms.","Ein Elektron wird im Feld des Atomkerns abgebremst und abgelenkt.","Ein Photon wird von einem äußeren Elektron der Anode absorbiert.","Die Anode schmilzt an der Stelle, wo die Elektronen auftreffen."]},
   {type:"mc", id:"rc3", tag:"g", q:"Woher kommt das Elektron, das bei der K<sub>α</sub>-Linie die Lücke füllt?", o:["aus der L-Schale","aus der M-Schale","aus der Glühkathode","aus dem Atomkern"]},
-  {type:"mc", id:"rc4", tag:"g", q:"Warum heißen die Linien „charakteristisch“?", o:["Ihre Wellenlängen sind typisch für das Anodenmaterial.","Sie haben immer dieselbe Wellenlänge.","Sie hängen nur von der Spannung ab.","Sie sind besonders schön."]},
-  {type:"mc", id:"rc5", tag:"g", q:"Eine Molybdän-Anode wird mit 15 kV betrieben. Was misst man?", o:["nur Bremsstrahlung – 15 keV reichen nicht, um ein K-Elektron herauszuschlagen (20,0 keV nötig)","nur die K<sub>α</sub>-Linie","die K<sub>α</sub>- und K<sub>β</sub>-Linie","gar keine Strahlung"]},
-  {type:"mc", id:"rc6", tag:"g", q:"Warum hat die K<sub>β</sub>-Linie eine kleinere Wellenlänge als die K<sub>α</sub>-Linie?", o:["Der Übergang M → K hat eine größere Energiedifferenz als L → K.","Kβ entsteht in der Kathode.","Kβ-Photonen sind langsamer.","Kβ hat eine kleinere Energie."]},
-  {type:"mc", id:"rc7", tag:"g", q:"Warum haben Röntgenlinien keV-Energien, sichtbare Spektrallinien aber nur wenige eV?", o:["Die inneren Elektronen sind viel stärker an den Kern gebunden als die äußeren.","Röntgenlinien entstehen im Kern.","Röntgenphotonen sind schwerer.","Weil die Anode heißer ist."]},
-  {type:"mc", id:"rc8", tag:"g", q:"Womit misst man das Röntgenspektrum in der Schule?", o:["mit einem Kristall (Bragg-Reflexion) und einem Zählrohr","mit einem Prisma aus Glas","mit einem optischen Gitter","mit einem Thermometer"]},
+  {type:"mc", id:"rc4", tag:"g", q:"Warum heißen die Linien „charakteristisch“?", o:["Ihre Wellenlängen sind typisch für das Anodenmaterial.","Sie haben bei allen Anoden immer dieselbe Wellenlänge.","Sie hängen nur von der Beschleunigungsspannung ab.","Sie sind besonders hell und deshalb leicht zu sehen."]},
+  {type:"mc", id:"rc5", tag:"g", q:"Eine Molybdän-Anode wird mit 15 kV betrieben. Was misst man?", o:["nur Bremsstrahlung – 15 keV reichen nicht für ein K-Elektron (20,0 keV nötig)","nur die Kα-Linie, weil die Energie für Kβ nicht reicht","die Kα- und Kβ-Linie, weil 15 keV schon sehr viel Energie ist","gar keine Strahlung, weil die Spannung unter 20 kV liegt"]},
+  {type:"mc", id:"rc6", tag:"g", q:"Warum hat die K<sub>β</sub>-Linie eine kleinere Wellenlänge als die K<sub>α</sub>-Linie?", o:["Der Übergang M → K hat eine größere Energiedifferenz als L → K.","Kβ entsteht in der Kathode, Kα dagegen in der Anode.","Kβ-Photonen sind langsamer als Kα-Photonen.","Kβ hat eine kleinere Energie, weil M weiter außen liegt."]},
+  {type:"mc", id:"rc7", tag:"g", q:"Warum haben Röntgenlinien keV-Energien, sichtbare Spektrallinien aber nur wenige eV?", o:["Die inneren Elektronen sind viel stärker an den Kern gebunden als die äußeren.","Röntgenlinien entstehen im Atomkern, nicht in der Hülle.","Röntgenphotonen sind schwerer als Photonen von sichtbarem Licht.","Weil die Anode viel heißer ist als ein leuchtendes Gas."]},
+  {type:"mc", id:"rc8", tag:"g", q:"Womit misst man das Röntgenspektrum in der Schule?", o:["mit einem Kristall (Bragg-Reflexion) und einem Zählrohr","mit einem Prisma aus Glas und einem Schirm","mit einem optischen Gitter und einer Fotoplatte","mit einem Thermometer an der Anode"]},
 ]},
 
 { id:"r4", part:"r", title:"R4 · Das Röntgenspektrum: Fachbegriffe und Diagramm", items:[
@@ -527,10 +586,10 @@ const SECTIONS = [
   {type:"xlab"},
   {type:"num", id:"rs1", tag:"v", q:"Stelle U = 25 kV ein. Lies die kurzwellige Grenze λ<sub>min</sub> ab.", a:49.6, tol:0.03, unit:"pm", sol:"λ<sub>min</sub> = h · c / (e · U) = 1240 pm · kV / 25 kV ≈ 49,6 pm"},
   {type:"num", id:"rs2", tag:"v", q:"Molybdän-Anode: Ab welcher Spannung erscheinen die K-Linien?", a:20, tol:0.03, unit:"kV", sol:"Die K-Linien erscheinen, sobald e · U größer als die Bindungsenergie der K-Schale (20,0 keV) ist: also ab U ≈ 20 kV."},
-  {type:"mc", id:"rs3", tag:"v", q:"Merke dir die Kurve bei 30 kV und 0,5 mA. Stelle dann 1,0 mA ein. Was ändert sich?", o:["Die Zählrate wird überall größer; λ<sub>min</sub> und die Lage der Linien bleiben gleich.","λ<sub>min</sub> wird kleiner.","Die Linien verschieben sich zu größeren Wellenlängen.","Es kommen neue Linien dazu."]},
-  {type:"mc", id:"rs4", tag:"v", q:"Merke dir die Kurve von Molybdän bei 35 kV. Wechsle dann zu Kupfer (35 kV). Was beobachtest du?", o:["λ<sub>min</sub> bleibt gleich; die Linien liegen bei Kupfer bei viel größeren Wellenlängen (139 pm und 154 pm).","Bei Kupfer gibt es keine Linien.","Bei Kupfer ist λ<sub>min</sub> größer.","Beide Spektren sind gleich."]},
+  {type:"mc", id:"rs3", tag:"v", q:"Merke dir die Kurve bei 30 kV und 0,5 mA. Stelle dann 1,0 mA ein. Was ändert sich?", o:["Die Zählrate wird überall größer; λmin und die Linien bleiben gleich.","λmin wird kleiner, weil mehr Elektronen auf die Anode auftreffen.","Die Linien verschieben sich zu größeren Wellenlängen, weil mehr Strom fließt.","Es kommen neue Linien dazu, weil mehr Atome angeregt werden."]},
+  {type:"mc", id:"rs4", tag:"v", q:"Merke dir die Kurve von Molybdän bei 35 kV. Wechsle dann zu Kupfer (35 kV). Was beobachtest du?", o:["λmin bleibt gleich; die Kupfer-Linien liegen bei viel größeren Wellenlängen (139 pm, 154 pm).","Bei Kupfer gibt es gar keine Linien, sondern nur die kontinuierliche Bremsstrahlung.","Bei Kupfer ist λmin größer, weil Kupfer leichter ist als Molybdän.","Beide Spektren sind genau gleich, weil die Beschleunigungsspannung gleich ist."]},
   {type:"num", id:"rs5", tag:"v", q:"Lies die Wellenlänge der Kα-Linie von Kupfer ab.", a:154, tol:0.02, unit:"pm"},
-  {type:"mc", id:"rs6", tag:"v", q:"Kupfer-Anode bei 8 kV: Was siehst du – und warum?", o:["Nur Bremsstrahlung: 8 keV reichen nicht, um ein K-Elektron von Kupfer (8,98 keV) herauszuschlagen.","Nur die Kα-Linie, weil 8 keV ≈ 8,05 keV.","Beide K-Linien.","Gar nichts, weil unter 10 kV keine Röntgenstrahlung entsteht."], ex:"Interessant: Die Kα-Energie (8,05 keV) wäre erreicht – aber zuerst muss eine Lücke in der K-Schale entstehen, und dafür braucht man 8,98 keV."},
+  {type:"mc", id:"rs6", tag:"v", q:"Kupfer-Anode bei 8 kV: Was siehst du – und warum?", o:["Nur Bremsstrahlung: 8 keV reichen nicht für ein K-Elektron von Kupfer (8,98 keV).","Nur die Kα-Linie, weil 8 keV ungefähr der Kα-Energie von 8,05 keV entsprechen.","Beide K-Linien, weil 8 keV knapp für beide ausreichen.","Gar nichts, weil unter 10 kV keine Röntgenstrahlung entsteht."], ex:"Interessant: Die Kα-Energie (8,05 keV) wäre erreicht – aber zuerst muss eine Lücke in der K-Schale entstehen, und dafür braucht man 8,98 keV."},
 ]},
 
 { id:"r6", part:"r", title:"R6 · Rechnen mit Röntgenstrahlung", intro:`<p><b>Formeln:</b> E<sub>kin</sub> = e · U · λ<sub>min</sub> = h · c / (e · U) · E = h · c / λ · Bragg: 2 d · sin θ = k · λ<br>e = 1,602 · 10<sup>−19</sup> C · h = 6,626 · 10<sup>−34</sup> J s · c = 2,998 · 10<sup>8</sup> m/s · d(NaCl) = 282 pm · d(LiF) = 201 pm</p>`, items:[
@@ -584,9 +643,9 @@ const SECTIONS = [
 <tr><td>Welche Elektronen im Atom?</td><td>äußere Elektronen (Anregung, eV)</td><td>innere Elektronen der K-Schale (keV)</td></tr>
 <tr><td>Strahlung</td><td>UV-Linie 254 nm</td><td>Bremsstrahlung (kontinuierlich) + charakteristische Linien</td></tr>
 <tr><td>Was zeigt es?</td><td>diskrete Energieniveaus</td><td>Photonenenergie e · U = h · c / λ<sub>min</sub>; Niveaus der inneren Schalen</td></tr></table>`, items:[
-  {type:"mc", id:"rx1", tag:"v", q:"Welche Strahlung im Röntgenspektrum ist mit dem UV-Licht beim Franck-Hertz-Versuch am ehesten vergleichbar?", o:["die charakteristische Strahlung (Übergang zwischen festen Energieniveaus)","die Bremsstrahlung","die Wärmestrahlung der Anode","keine"]},
-  {type:"mc", id:"rx2", tag:"v", q:"Beim Franck-Hertz-Versuch und bei der Röntgenröhre geben schnelle Elektronen Energie ab. Was ist der wichtigste Unterschied?", o:["Franck-Hertz: Anregung äußerer Elektronen (eV). Röntgen: Abbremsung im Kernfeld und Ionisierung innerer Schalen (keV).","Beim Franck-Hertz-Versuch gibt es keine Elektronen.","Bei der Röntgenröhre werden die Elektronen nicht beschleunigt.","Es gibt keinen Unterschied."]},
-  {type:"mc", id:"rx3", tag:"v", q:"Welches der beiden Experimente zeigt <b>diskrete</b> Energien, welches <b>kontinuierliche</b>?", o:["Franck-Hertz: diskret. Röntgen: beides (Bremsstrahlung kontinuierlich, Linien diskret).","Beide nur kontinuierlich.","Franck-Hertz: kontinuierlich. Röntgen: nur diskret.","Beide nur diskret."]},
+  {type:"mc", id:"rx1", tag:"v", q:"Welche Strahlung im Röntgenspektrum ist mit dem UV-Licht beim Franck-Hertz-Versuch am ehesten vergleichbar?", o:["die charakteristische Strahlung (Übergang zwischen festen Energieniveaus)","die Bremsstrahlung (Abbremsung der Elektronen im Feld der Atomkerne)","die Wärmestrahlung der heißen Anode und der Glühkathode","keine, weil beide Spektren vollständig kontinuierlich sind"]},
+  {type:"mc", id:"rx2", tag:"v", q:"Beim Franck-Hertz-Versuch und bei der Röntgenröhre geben schnelle Elektronen Energie ab. Was ist der wichtigste Unterschied?", o:["Franck-Hertz: Anregung äußerer Elektronen (eV). Röntgen: Abbremsung und Ionisierung innerer Schalen (keV).","Beim Franck-Hertz-Versuch gibt es keine Elektronen, nur Atome und Licht.","Bei der Röntgenröhre werden die Elektronen nicht beschleunigt, sondern nur geheizt.","Es gibt keinen Unterschied: Beide regen äußere Elektronen mit gleicher Energie an."]},
+  {type:"mc", id:"rx3", tag:"v", q:"Welches der beiden Experimente zeigt <b>diskrete</b> Energien, welches <b>kontinuierliche</b>?", o:["Franck-Hertz: diskret. Röntgen: beides (Bremsstrahlung kontinuierlich, Linien diskret).","Beide nur kontinuierlich, weil Elektronen beliebig Energie abgeben.","Franck-Hertz: kontinuierlich. Röntgen: nur diskret.","Beide nur diskret, weil es nur feste Energieniveaus gibt."]},
   {type:"mc", id:"rx4", tag:"v", q:"Bei 4,9 V im Franck-Hertz-Versuch stößt ein Elektron unelastisch. Mit welcher Formel berechnet man in beiden Versuchen die Photonenenergie aus der Spannung?", o:["e · U = h · f","U = R · I","E = m · c²","F = q · E"]},
 ]},
 
@@ -594,7 +653,7 @@ const SECTIONS = [
 /* ============================ 📝 TEST RÖNTGEN ============================ */
 { id:"r9", part:"r", title:"R9 · 📝 Test: Röntgenstrahlung", test:"TR", intro:`<p><b>8 Fragen</b> zur Röntgenstrahlung. Du siehst das Ergebnis erst <b>am Ende</b> – dann mit einer Übersicht und Tipps. Konstanten: h = 6,626 · 10<sup>−34</sup> J s · c = 2,998 · 10<sup>8</sup> m/s · e = 1,602 · 10<sup>−19</sup> C.</p>`, items:[
   {type:"testhead", test:"TR"},
-  {type:"tmc", id:"tr1", est:45, q:"Wie entsteht die <b>Bremsstrahlung</b>?", o:["Schnelle Elektronen werden in der Anode im elektrischen Feld der Atomkerne abgebremst und senden dabei Photonen aus.","Elektronen springen in den Atomen der Anode von der L-Schale in die K-Schale.","Die heiße Anode glüht und sendet Wärmestrahlung aus.","Die Glühkathode sendet die Röntgenstrahlung aus."],
+  {type:"tmc", id:"tr1", est:45, q:"Wie entsteht die <b>Bremsstrahlung</b>?", o:["Schnelle Elektronen werden in der Anode im Feld der Atomkerne abgebremst und senden dabei Photonen aus.","Elektronen springen in den Atomen der Anode von der L-Schale in die K-Schale.","Die heiße Anode glüht durch den Elektronenstrom und sendet dabei Wärmestrahlung aus.","Die Glühkathode sendet die Röntgenstrahlung beim Heizen in Richtung Anode aus."],
     why:["","Das ist die Entstehung der <b>charakteristischen</b> Strahlung (Lesetext R3).","Wärmestrahlung hat viel zu wenig Energie für Röntgenphotonen.","Die Kathode sendet nur Elektronen aus. Die Strahlung entsteht in der Anode."]},
   {type:"tnum", id:"tr2", est:120, q:"Eine Röntgenröhre wird mit U = 25 kV betrieben. Berechne die kurzwellige Grenze λ<sub>min</sub>.", a:49.6, tol:0.015, unit:"pm",
     hint:"λ<sub>min</sub> = h · c / (e · U). Achtung: 25 kV = 25 000 V. Kurz: λ<sub>min</sub> in pm ≈ 1240 / U in kV."},
@@ -602,13 +661,13 @@ const SECTIONS = [
     hint:"U = h · c / (e · λ<sub>min</sub>). Achtung: 31 pm = 31 · 10<sup>−12</sup> m. Kurz: U in kV ≈ 1240 / λ<sub>min</sub> in pm."},
   {type:"tmc", id:"tr4", est:45, q:"Die Spannung an der Röhre wird <b>verdoppelt</b>. Was passiert mit λ<sub>min</sub>?", o:["λ<sub>min</sub> wird halb so groß.","λ<sub>min</sub> wird doppelt so groß.","λ<sub>min</sub> bleibt gleich.","λ<sub>min</sub> wird ein Viertel so groß."],
     why:["","Mehr Spannung → mehr Energie → <b>kürzere</b> Wellenlänge. λ<sub>min</sub> = h · c / (e · U).","λ<sub>min</sub> hängt von U ab: λ<sub>min</sub> = h · c / (e · U).","λ<sub>min</sub> ist proportional zu 1/U, nicht zu 1/U²."]},
-  {type:"tmc", id:"tr5", est:45, q:"Die Spannung wird erhöht (über der Anregungsgrenze). Was passiert mit der <b>Wellenlänge der K<sub>α</sub>-Linie</b>?", o:["Sie bleibt gleich – sie hängt nur vom Anodenmaterial ab.","Sie wird kürzer.","Sie wird länger.","Die Linie verschwindet."],
+  {type:"tmc", id:"tr5", est:45, q:"Die Spannung wird erhöht (über der Anregungsgrenze). Was passiert mit der <b>Wellenlänge der K<sub>α</sub>-Linie</b>?", o:["Sie bleibt gleich – sie hängt nur vom Anodenmaterial ab.","Sie wird kürzer, weil die Elektronen schneller sind.","Sie wird länger, weil mehr Energie verloren geht.","Die Linie verschwindet, weil die Spannung zu groß ist."],
     why:["","Nur λ<sub>min</sub> wird kürzer. Die Linien entstehen durch Übergänge zwischen festen Schalen der Anodenatome.","Die Energieniveaus der Anodenatome ändern sich nicht.","Mit mehr Spannung können noch mehr K-Elektronen herausgeschlagen werden – die Linie bleibt."]},
-  {type:"tmc", id:"tr6", est:45, q:"Der <b>Anodenstrom</b> wird erhöht, die Spannung bleibt gleich. Was ändert sich am Spektrum?", o:["Die Intensität wird größer; λ<sub>min</sub> und die Lage der Linien bleiben gleich.","λ<sub>min</sub> wird kleiner.","Die Linien verschieben sich zu kürzeren Wellenlängen.","Nichts ändert sich."],
+  {type:"tmc", id:"tr6", est:45, q:"Der <b>Anodenstrom</b> wird erhöht, die Spannung bleibt gleich. Was ändert sich am Spektrum?", o:["Die Intensität wird größer; λmin und die Linien bleiben gleich.","λmin wird kleiner, weil mehr Elektronen auftreffen.","Die Linien verschieben sich zu kürzeren Wellenlängen.","Nichts ändert sich, weil die Spannung gleich bleibt."],
     why:["","λ<sub>min</sub> hängt nur von der <b>Spannung</b> ab, nicht vom Strom.","Die Lage der Linien hängt nur vom Anodenmaterial ab.","Mehr Elektronen pro Sekunde → mehr Photonen pro Sekunde → größere Intensität."]},
   {type:"tnum", id:"tr7", est:90, q:"Kupfer: K-Schale E<sub>K</sub> = −8,98 keV, L-Schale E<sub>L</sub> = −0,93 keV. Berechne die Energie eines K<sub>α</sub>-Photons.", a:8.05, tol:0.01, unit:"keV",
     hint:"K<sub>α</sub>: Ein Elektron springt von L nach K. E = E<sub>L</sub> − E<sub>K</sub> = −0,93 keV − (−8,98 keV)."},
-  {type:"tmc", id:"tr8", est:45, q:"Was passiert bei der kurzwelligen Grenze λ<sub>min</sub>?", o:["Ein Elektron gibt seine gesamte kinetische Energie e · U an ein einziges Photon ab.","Die Intensität der Strahlung ist dort am größten.","Ein Elektron springt von der M-Schale in die K-Schale.","λ<sub>min</sub> ist für jedes Anodenmaterial anders."],
+  {type:"tmc", id:"tr8", est:45, q:"Was passiert bei der kurzwelligen Grenze λ<sub>min</sub>?", o:["Ein Elektron gibt seine gesamte kinetische Energie e · U an ein einziges Photon ab.","Die Intensität der Strahlung ist bei dieser Wellenlänge am größten.","Ein Elektron springt von der M-Schale in die K-Schale.","λmin ist für jedes Anodenmaterial anders und typisch für das Metall."],
     why:["","Bei λ<sub>min</sub> ist die Intensität <b>null</b> – das Maximum liegt bei größeren Wellenlängen.","Das ist die K<sub>β</sub>-Linie, nicht die Grenze der Bremsstrahlung.","λ<sub>min</sub> hängt nur von der Spannung ab, nicht vom Anodenmaterial (Duane-Hunt)."]}
 ]},
 
@@ -620,27 +679,27 @@ const SECTIONS = [
   {type:"mc", id:"wa5", tag:"w", q:"Ordne die Strahlungsarten nach steigender Photonenenergie.", o:["Infrarot – sichtbar – UV – Röntgen","Röntgen – UV – sichtbar – Infrarot","sichtbar – Infrarot – Röntgen – UV","UV – Röntgen – sichtbar – Infrarot"]},
 ]},
 { id:"w2", part:"w", title:"W2 · Atomhülle und Energieniveauschema", intro:`<p>Klicke im Schema zuerst auf das Start-, dann auf das Zielniveau. ⬆ Absorption/Anregung · ⬇ Emission.</p>`, items:[
-  {type:"mc", id:"wb1", tag:"w", q:"Was sagt das erste Bohr'sche Postulat?", o:["Elektronen können sich nur auf bestimmten erlaubten Bahnen (Zuständen) bewegen, ohne Energie abzustrahlen.","Elektronen strahlen ständig Energie ab.","Die Energie eines Atoms kann jeden Wert haben.","Elektronen befinden sich im Kern."]},
-  {type:"mc", id:"wb2", tag:"w", q:"Was sagt das zweite Bohr'sche Postulat?", o:["Beim Übergang zwischen zwei Zuständen wird ein Photon mit h · f = E<sub>m</sub> − E<sub>n</sub> emittiert oder absorbiert.","Elektronen bewegen sich auf Ellipsen.","Die Bahnradien sind beliebig.","Photonen haben keine Energie."]},
+  {type:"mc", id:"wb1", tag:"w", q:"Was sagt das erste Bohr'sche Postulat?", o:["Elektronen bewegen sich nur auf bestimmten erlaubten Bahnen (Zuständen), ohne Energie abzustrahlen.","Elektronen strahlen auf ihren Bahnen ständig Energie ab und fallen langsam in den Kern.","Die Energie eines Atoms kann jeden beliebigen Wert haben, auch zwischen den Bahnen.","Elektronen befinden sich im Kern und werden nur bei Anregung nach außen geschleudert."]},
+  {type:"mc", id:"wb2", tag:"w", q:"Was sagt das zweite Bohr'sche Postulat?", o:["Beim Übergang zwischen zwei Zuständen wird ein Photon mit h · f = Em − En abgegeben oder aufgenommen.","Elektronen bewegen sich auf Ellipsen, deren Form von der Temperatur abhängt.","Die Bahnradien sind beliebig und hängen davon ab, wie stark das Atom angeregt wird.","Photonen haben keine Energie, sie übertragen beim Übergang nur einen Impuls."]},
   {type:"draw", id:"wb3", tag:"w", set:"H", need:[["3","2"]], q:"Zeichne beim Wasserstoff die Emission der roten Linie (656 nm, n = 3 → n = 2)."},
   {type:"draw", id:"wb4", tag:"w", set:"H", need:[["1","inf"]], q:"Zeichne die Ionisierung eines Wasserstoffatoms aus dem Grundzustand."},
   {type:"num", id:"wb5", tag:"w", q:"Berechne die Wellenlänge für den Übergang n = 4 → n = 2 beim Wasserstoff (E<sub>4</sub> = −0,85 eV, E<sub>2</sub> = −3,40 eV).", a:486, tol:0.015, unit:"nm", sol:"ΔE = 2,55 eV → λ ≈ 1240 / 2,55 nm ≈ 486 nm"},
-  {type:"mc", id:"wb6", tag:"w", q:"Ein Hg-Atom im Grundzustand trifft auf ein Elektron mit 3,0 eV. Was passiert?", o:["Nur ein elastischer Stoß – 3,0 eV reichen nicht zur Anregung.","Das Atom wird angeregt.","Das Atom wird ionisiert.","Das Elektron wird absorbiert."], ex:"Die kleinste Anregungsenergie von Hg ist 4,67 eV (in der Praxis 4,9 eV)."},
+  {type:"mc", id:"wb6", tag:"w", q:"Ein Hg-Atom im Grundzustand trifft auf ein Elektron mit 3,0 eV. Was passiert?", o:["Nur ein elastischer Stoß – 3,0 eV reichen nicht zur Anregung.","Das Atom wird angeregt und nimmt 3,0 eV auf.","Das Atom wird ionisiert und verliert ein Elektron.","Das Elektron wird vom Atom absorbiert und eingefangen."], ex:"Die kleinste Anregungsenergie von Hg ist 4,67 eV (in der Praxis 4,9 eV)."},
 ]},
 { id:"w3", part:"w", title:"W3 · Photoeffekt", intro:`<p><b>Einstein-Gleichung:</b> h · f = W<sub>A</sub> + E<sub>kin,max</sub> · Gegenfeldmethode: E<sub>kin,max</sub> = e · U<sub>0</sub></p>`, items:[
   {type:"mc", id:"wc1", tag:"w", q:"Was beschreibt der äußere Photoeffekt?", o:["Licht löst Elektronen aus einer Metalloberfläche.","Elektronen erzeugen Licht in einer Anode.","Licht wird an einem Gitter gebeugt.","Atome werden durch Stöße angeregt."]},
-  {type:"mc", id:"wc2", tag:"w", q:"Was passiert, wenn man die Intensität des Lichts erhöht (gleiche Frequenz über der Grenzfrequenz)?", o:["Es werden mehr Elektronen ausgelöst; ihre maximale Energie bleibt gleich.","Die Elektronen werden schneller.","Es werden weniger Elektronen ausgelöst.","Die Grenzfrequenz sinkt."]},
+  {type:"mc", id:"wc2", tag:"w", q:"Was passiert, wenn man die Intensität des Lichts erhöht (gleiche Frequenz über der Grenzfrequenz)?", o:["Es werden mehr Elektronen ausgelöst; ihre maximale Energie bleibt gleich.","Die Elektronen werden schneller, ihre Anzahl bleibt gleich.","Es werden weniger Elektronen ausgelöst, aber mit mehr Energie.","Die Grenzfrequenz sinkt, weil mehr Licht ankommt."]},
   {type:"num", id:"wc3", tag:"w", q:"Kalium hat W<sub>A</sub> = 2,25 eV. Licht mit λ = 400 nm fällt darauf. Berechne E<sub>kin,max</sub> der Photoelektronen in eV.", a:0.85, tol:0.03, unit:"eV", sol:"E<sub>Photon</sub> = 1240 / 400 eV = 3,10 eV → E<sub>kin,max</sub> = 3,10 eV − 2,25 eV = 0,85 eV"},
   {type:"num", id:"wc4", tag:"w", q:"Berechne die Grenzfrequenz von Kalium (W<sub>A</sub> = 2,25 eV).", a:5.44e14, tol:0.015, unit:"Hz", sol:"f<sub>G</sub> = W<sub>A</sub> / h = 2,25 · 1,602·10⁻¹⁹ J / 6,626·10⁻³⁴ J s ≈ 5,44·10¹⁴ Hz"},
-  {type:"mc", id:"wc5", tag:"w", q:"Im f-E<sub>kin</sub>-Diagramm des Photoeffekts ist eine Gerade eingezeichnet. Was gibt ihre Steigung an?", o:["das Planck'sche Wirkungsquantum h","die Austrittsarbeit","die Grenzfrequenz","die Elementarladung"]},
-  {type:"mc", id:"wc6", tag:"w", q:"Wie misst man E<sub>kin,max</sub> mit der Gegenfeldmethode?", o:["Man erhöht die Gegenspannung, bis kein Photostrom mehr fließt: E<sub>kin,max</sub> = e · U<sub>0</sub>.","Man misst die Temperatur der Kathode.","Man zählt die Photonen.","Man misst die Wellenlänge der Elektronen."]},
+  {type:"mc", id:"wc5", tag:"w", q:"Im f-E<sub>kin</sub>-Diagramm des Photoeffekts ist eine Gerade eingezeichnet. Was gibt ihre Steigung an?", o:["das Planck'sche Wirkungsquantum h","die Austrittsarbeit WA des Metalls","die Grenzfrequenz fG der Kathode","die Elementarladung e des Elektrons"]},
+  {type:"mc", id:"wc6", tag:"w", q:"Wie misst man E<sub>kin,max</sub> mit der Gegenfeldmethode?", o:["Man erhöht die Gegenspannung, bis kein Photostrom mehr fließt: E<sub>kin,max</sub> = e · U<sub>0</sub>.","Man misst die Temperatur der Kathode vor und nach der Bestrahlung.","Man zählt die auftreffenden Photonen mit einem Zählrohr.","Man misst die Wellenlänge der Elektronen mit einem Gitter."]},
 ]},
 { id:"w4", part:"w", title:"W4 · Quantenobjekte und Bragg-Reflexion", intro:`<p><b>Formeln:</b> λ = h / p = h / (m · v) · p = √(2 · m · e · U) · Bragg: 2 d · sin θ = k · λ</p>`, items:[
   {type:"num", id:"wd1", tag:"w", q:"Berechne die de-Broglie-Wellenlänge von Elektronen, die mit 4,0 kV beschleunigt wurden, in pm.", a:19.4, tol:0.015, unit:"pm", sol:"p = √(2 · 9,109·10⁻³¹ · 1,602·10⁻¹⁹ · 4000) ≈ 3,42·10⁻²³ kg m/s → λ = h / p ≈ 1,94·10⁻¹¹ m = 19,4 pm"},
   {type:"num", id:"wd2", tag:"w", q:"Diese Elektronen (λ = 19,4 pm) werden an Graphit (d = 213 pm) gebeugt. Berechne den Bragg-Winkel θ der 1. Ordnung.", a:2.61, tol:0.02, unit:"°", sol:"sin θ = λ / (2 d) = 19,4 / 426 ≈ 0,0455 → θ ≈ 2,6°"},
-  {type:"mc", id:"wd3", tag:"w", q:"Die Bragg-Reflexion nutzt man bei Elektronen (Elektronenbeugung) <b>und</b> bei Röntgenstrahlung. Was zeigt das?", o:["Beide verhalten sich wie Wellen mit Wellenlängen im pm-Bereich – vergleichbar mit dem Abstand der Netzebenen.","Elektronen und Röntgenphotonen sind dasselbe.","Beide haben eine Ladung.","Beide entstehen in einer Glühkathode."]},
+  {type:"mc", id:"wd3", tag:"w", q:"Die Bragg-Reflexion nutzt man bei Elektronen (Elektronenbeugung) <b>und</b> bei Röntgenstrahlung. Was zeigt das?", o:["Beide verhalten sich wie Wellen mit λ im pm-Bereich – ähnlich dem Netzebenenabstand.","Elektronen und Röntgenphotonen sind dasselbe, nur mit anderer Ladung.","Beide haben eine elektrische Ladung und werden vom Kristall abgelenkt.","Beide entstehen in einer Glühkathode und werden im Kristall gebremst."]},
   {type:"mc", id:"wd4", tag:"w", q:"Welche Beobachtung zeigt die Teilcheneigenschaft von Elektronen?", o:["einzelne, punktförmige Treffer auf dem Schirm","das Interferenzmuster","die Ringe bei der Elektronenbeugung","die Bragg-Reflexion"]},
-  {type:"mc", id:"wd5", tag:"w", q:"Was gilt für die Vorhersage beim Doppelspalt mit einzelnen Elektronen?", o:["Für ein einzelnes Elektron kann man nur eine Wahrscheinlichkeit für den Auftreffort angeben.","Man kann den Auftreffort genau berechnen.","Jedes Elektron trifft in der Mitte auf.","Einzelne Elektronen erzeugen sofort das ganze Muster."]},
+  {type:"mc", id:"wd5", tag:"w", q:"Was gilt für die Vorhersage beim Doppelspalt mit einzelnen Elektronen?", o:["Für ein einzelnes Elektron kann man nur die Wahrscheinlichkeit für den Auftreffort angeben.","Man kann den Auftreffort aus der Wellenlänge genau berechnen.","Jedes einzelne Elektron trifft genau in der Mitte des Schirms auf.","Einzelne Elektronen erzeugen sofort das ganze Interferenzmuster auf dem Schirm."]},
 ]},
 ];
 
@@ -1016,7 +1075,7 @@ const plainH = s => { const d = document.createElement("div"); d.innerHTML = Str
 function sci(v){ if (!isFinite(v)) return "–"; const a = Math.abs(v); if (a !== 0 && (a < 1e-3 || a >= 1e5)){ const [m, e] = v.toExponential(3).split("e"); return String(+m).replace(".", ",") + " · 10" + String(+e).replace("-", "⁻").replace(/\d/g, d => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]); } return String(+v.toPrecision(4)).replace(".", ","); }
 const tRight = it => it.type === "tmc" ? plainH(it.o[0]) : sci(it.a) + " " + it.unit;
 const testScore = tid => tItems(tid).filter(it => (tAns()[it.id] || {}).ok).length;
-function showItem(sec, it){ return !sec.test || it.type === "testhead" || testStarted(sec.test); }
+function showItem(sec, it){ return LK.on() || !sec.test || it.type === "testhead" || testStarted(sec.test); }
 
 function testSave(it, a){
   const tid = testOfItem(it);
@@ -1637,6 +1696,7 @@ R.xlab = () => {
 /* =====================================================================
    SEITENAUFBAU
    ===================================================================== */
+window.LK_ON_CHANGE = () => { try { render(); } catch (e) { } };
 let TAB = "start";
 const TABS = [["start","Start"],["f","Franck-Hertz"],["r","Röntgenstrahlung"],["w","Wiederholung"],["stat","Mein Fortschritt"]];
 function renderTabs(){
@@ -1647,12 +1707,29 @@ function renderTabs(){
   });
   if (TAB === "p" && S.mode !== "probe"){ TAB = "start"; render(); }
 }
+
+/* 👩‍🏫 Lösungstext für den Lehrkraft-Modus */
+function lkSol(it){
+  const P = x => typeof plainH === 'function' ? plainH(x) : String(x || '').replace(/<[^>]+>/g, '');
+  const num = v => (typeof sci === 'function' ? sci(v) : String(v));
+  let t = '';
+  if ((it.type === 'mc' || it.type === 'tmc') && it.o) t = P(it.o[0]);
+  else if ((it.type === 'num' || it.type === 'tnum') && it.a != null) t = num(it.a) + ' ' + (it.unit || '');
+  else if (it.type === 'cloze' && it.text) t = P(String(it.text).replace(/\{\{([^}]+)\}\}/g, (m, x) => '[' + x.split('|')[0] + ']'));
+  else if (it.type === 'match' && it.pairs) t = it.pairs.map(p => P(p[0]) + ' → ' + P(p[1])).join(' · ');
+  else if (it.type === 'order' && it.lines) t = it.lines.map((l, i) => (i + 1) + '. ' + P(l)).join('  ');
+  if (it.sol) t = (t ? t + ' — ' : '') + P(it.sol);
+  else if (!t && (it.model || it.muster)) t = P(it.model || it.muster);
+  return t;
+}
 function itemEl(it){
   if (!it.id) return h("div", {cls:"item"}, R[it.type](it));
   const body = R[it.type](it);
-  return h("div", {cls:"item", id:"it_" + it.id},
+  const __e = h("div", {cls:"item", id:"it_" + it.id},
     h("div", {cls:"ihead"}, h("div", {cls:"q"}, tagEl(it), h("span", {html: it.q || ""})), h("span", {cls:"headr"}, h("span", {cls:"clockp", style:"visibility:hidden"}), starBadge(it))),
     h("div", {cls:"timenote"}), body);
+  LK.reg(__e, () => lkSol(it));
+  return __e;
 }
 function refreshItem(id){
   const el = document.getElementById("it_" + id); if (!el) return;
